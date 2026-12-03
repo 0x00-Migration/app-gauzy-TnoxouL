@@ -1,5 +1,6 @@
 import { cp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { bundleFonts, useBundledFonts } from './fonts'
 
 const ROOT = join(import.meta.dir, '..')
 const WEB = join(ROOT, 'vendor', 'gauzy-web')
@@ -48,4 +49,11 @@ for (const name of await readdir(DIST)) {
   const file = join(DIST, name)
   const code = await readFile(file, 'utf8')
   if (code.includes('DOCKER_')) await writeFile(file, code.replace(PLACEHOLDER, (_, key: string) => VALUES[key] ?? ''))
+}
+
+const fonts = await bundleFonts(join(DIST, 'fonts'))
+for (const name of await readdir(DIST)) {
+  if (!/^styles\..*\.css$/.test(name)) continue
+  const file = join(DIST, name)
+  await writeFile(file, useBundledFonts(await readFile(file, 'utf8'), fonts))
 }

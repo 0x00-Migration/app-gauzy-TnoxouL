@@ -24,7 +24,8 @@
 - **页面**（`scripts/page.ts`、`page/`）：
   - 网页端的占位符在构建时按 `replacements.sed` 的清单替换，API 地址就是页面自己的地址。
   - `index.html` 是启动页：显示“正在启动 Gauzy…”，API 应答后进入 `app.html`（原 `index.html`，锚点路由，改名不影响）。
-  - `webidl-enumerable.js` 在所有脚本之前运行：zone.js 靠枚举原型来复制 `MutationObserver`、`FileReader`，而当前运行时把这些方法定义成了不可枚举，复制后 `observe()`、`readAsText()` 都丢了，页面卡在骨架屏。这段脚本把它们改成可枚举（按 Web IDL 本应如此）。
+  - 字体打包进应用：样式表里引用的四个 Google 字体（Inter、Open Sans、Roboto、Crimson Text）换成 Fontsource 包里的同名字体（`scripts/fonts.ts`，只带用到的字重的 woff2，2.4 MB），没有网络也能马上显示。
+  - `webidl-enumerable.js` 在所有脚本之前运行：zone.js 靠枚举原型来复制 `MutationObserver`、`FileReader`，而当前运行时把这些方法定义成了不可枚举，复制后 `observe()`、`readAsText()` 都丢了，页面卡在骨架屏。这段脚本把它们改成可枚举（按 Web IDL 本应如此；已报告：0x00-Community/libacde#24）。
 
 ## 服务
 
@@ -43,7 +44,6 @@
 ## 已知问题
 
 - 从侧边栏客户旁的“+”直接进入添加表单时，原项目的加载遮罩不会消失，挡住点击；先点“客户”打开列表、再点“添加”就正常。
-- 页面会去外网取 Google 字体，没有网络时登录页要等字体请求超时才显示。
 
 ## 新功能
 
