@@ -44,6 +44,7 @@ export async function startGauzy(app: string, data: string, sockets: string): Pr
     API_BASE_URL: ORIGIN,
     CLIENT_BASE_URL: ORIGIN,
     REDIS_ENABLED: 'false',
+    SIGNUP_EMAIL_VERIFICATION_REQUIRED: 'false',
     DEMO: 'false',
     FILE_PROVIDER: 'LOCAL',
     GAUZY_ASSET_PATH: join(app, 'assets'),
