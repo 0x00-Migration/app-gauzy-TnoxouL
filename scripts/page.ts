@@ -47,7 +47,6 @@ await cp(join(ROOT, 'page', ACDE_DIR), join(DIST, ACDE_DIR), { recursive: true }
 const scripts = ACDE_ENTRIES.map((name) => `<script type="module" src="/${ACDE_DIR}/${name}"></script>`).join('')
 const entries = `<link rel="stylesheet" href="/${ACDE_DIR}/tools.css">${scripts}`
 await writeFile(app, html.replace('<head>', `<head><script src="webidl-enumerable.js"></script>${entries}`))
-await cp(join(ROOT, 'page', 'index.html'), join(DIST, 'index.html'))
 for (const name of ['replacements.sed', 'entrypoint.prod.sh', 'entrypoint.compose.sh']) await rm(join(DIST, name), { force: true })
 const MAPS_LOADER = /load\((\w+)\)\{(?=const \w+=`https:\/\/maps\.googleapis\.com\/maps\/api\/js\?key=\$\{\1\})/
 const refuseWithoutKey = (head: string, key: string) =>

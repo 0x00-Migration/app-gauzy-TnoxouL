@@ -5,6 +5,7 @@
   "label": "Ever Gauzy",
   "icon": "office-calendar",
   "framework": "script",
+  "entry": "app.html",
   "heapMb": 1024,
   "backend": {
     "lifetime": "app",

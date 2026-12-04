@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { DATABASE, USER } from './postgres'
 
 const ORIGIN = 'http://acde.local'
-const PORT = 3000
 const PUBLIC_DIRS = ['uploads', 'export', 'import', 'reports', 'integrations', 'screenshots']
 
 const SECRET_NAMES = [
@@ -27,7 +26,13 @@ async function secrets(file: string): Promise<Secrets> {
   return made
 }
 
-export async function startGauzy(app: string, pdfFont: string, data: string, sockets: string): Promise<void> {
+export async function startGauzy(
+  app: string,
+  pdfFont: string,
+  data: string,
+  sockets: string,
+  port: number,
+): Promise<void> {
   const publicDir = join(data, 'public')
   for (const dir of PUBLIC_DIRS) await mkdir(join(publicDir, dir), { recursive: true })
   Object.assign(process.env, {
@@ -40,7 +45,7 @@ export async function startGauzy(app: string, pdfFont: string, data: string, soc
     DB_USER: USER,
     DB_PASS: '',
     API_HOST: '127.0.0.1',
-    API_PORT: String(PORT),
+    API_PORT: String(port),
     API_BASE_URL: ORIGIN,
     CLIENT_BASE_URL: ORIGIN,
     REDIS_ENABLED: 'false',
