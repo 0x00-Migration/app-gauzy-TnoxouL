@@ -13,5 +13,154 @@
   "optional": [],
   "services": [],
   "requests": [],
-  "schemes": []
+  "schemes": [],
+  "actions": [
+    {
+      "name": "list_organizations",
+      "description": "列出当前账号所在的组织，标出当前选中的那个。返回每个组织的编号、名称和币种。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_organization",
+      "description": "新建一个组织（公司）。返回组织编号和名称。之后的员工、客户、工时和发票记在当前选中的组织里。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "组织名称" },
+          "currency": { "type": "string", "description": "可选，币种代码，三个大写字母，默认 CNY" }
+        },
+        "required": ["name"]
+      }
+    },
+    {
+      "name": "add_employee",
+      "description": "在当前组织添加一名员工，同时为他建登录账号。返回员工编号和姓名。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "first_name": { "type": "string", "description": "名" },
+          "last_name": { "type": "string", "description": "可选，姓" },
+          "email": { "type": "string", "description": "电子邮件，也是登录账号" },
+          "password": { "type": "string", "description": "初始登录密码，至少 6 个字符" }
+        },
+        "required": ["first_name", "email", "password"]
+      }
+    },
+    {
+      "name": "add_client",
+      "description": "在当前组织添加一个客户。返回客户编号和名称。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "客户名称" },
+          "email": { "type": "string", "description": "可选，主要电子邮件" },
+          "phone": { "type": "string", "description": "可选，主要电话" }
+        },
+        "required": ["name"]
+      }
+    },
+    {
+      "name": "find_contacts",
+      "description": "按名字查当前组织的客户和员工（名字包含即可）。返回编号、类型、名称和邮箱，用于把“星辰贸易”这类说法换成编号。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "可选，名字里包含的文字；不填则列出全部" },
+          "kind": { "type": "string", "enum": ["client", "employee", "all"], "description": "可选，只查客户、只查员工或都查，默认都查" }
+        }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "timer_status",
+      "description": "查看当前账号的计时器：是否在计时、从何时开始、记在哪个客户名下，以及今天已记的秒数。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "start_timer",
+      "description": "开始计时，可记在某个客户名下并写上在做什么。已在计时时会失败，需先停止。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client": { "type": "string", "description": "可选，客户名称或编号" },
+          "description": { "type": "string", "description": "可选，在做什么" }
+        }
+      }
+    },
+    {
+      "name": "stop_timer",
+      "description": "停止正在进行的计时，把这段时间记成一条工时。返回这段的秒数。",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "log_time",
+      "description": "给当前账号补记一段工时（手动记录），可记在某个客户名下。返回这条工时的编号和秒数。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "start": { "type": "string", "description": "开始时间，ISO 8601，如 2026-12-04T09:00:00+08:00" },
+          "end": { "type": "string", "description": "结束时间，ISO 8601，要晚于开始时间，最长 24 小时" },
+          "client": { "type": "string", "description": "可选，客户名称或编号" },
+          "description": { "type": "string", "description": "可选，做了什么" }
+        },
+        "required": ["start", "end"]
+      }
+    },
+    {
+      "name": "list_time_logs",
+      "description": "查当前组织某段时间里的工时，可只看某个客户。默认最近 7 天。返回每条工时的描述、客户、起止时间和秒数，以及合计。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string", "description": "可选，起始时间，ISO 8601" },
+          "to": { "type": "string", "description": "可选，结束时间，ISO 8601，默认现在" },
+          "client": { "type": "string", "description": "可选，客户名称或编号" }
+        }
+      },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "create_invoice",
+      "description": "给客户开一张发票（草稿），明细按“描述、单价、数量”逐项列出，币种用当前组织的币种。开好后打开这张发票。返回发票编号、号码和合计。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client": { "type": "string", "description": "客户名称或编号" },
+          "items": {
+            "type": "array",
+            "description": "明细，1 到 100 项",
+            "items": {
+              "type": "object",
+              "properties": {
+                "description": { "type": "string", "description": "这一项是什么" },
+                "price": { "type": "number", "description": "单价，不小于 0" },
+                "quantity": { "type": "number", "description": "数量，大于 0" }
+              },
+              "required": ["description", "price", "quantity"]
+            }
+          },
+          "due_date": { "type": "string", "description": "可选，到期日，ISO 8601，默认 30 天后" }
+        },
+        "required": ["client", "items"]
+      }
+    },
+    {
+      "name": "list_invoices",
+      "description": "列出当前组织的发票，可按客户或状态筛选。返回号码、客户、状态、合计和到期日。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client": { "type": "string", "description": "可选，客户名称或编号" },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "SENT", "VIEWED", "FULLY_PAID", "PARTIALLY_PAID", "OVERPAID", "VOID", "ACCEPTED", "REJECTED"],
+            "description": "可选，发票状态"
+          }
+        }
+      },
+      "annotations": { "readOnly": true }
+    }
+  ]
 }
