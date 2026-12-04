@@ -42,7 +42,7 @@ const app = join(DIST, 'app.html')
 const html = await readFile(app, 'utf8')
 if (!/<head>/.test(html)) throw new Error('gauzy-web index.html has no <head>')
 const ACDE_DIR = 'acde'
-const ACDE_ENTRIES = ['actions.js']
+const ACDE_ENTRIES = ['actions.js', 'a11y.js']
 await cp(join(ROOT, 'page', ACDE_DIR), join(DIST, ACDE_DIR), { recursive: true })
 const entries = ACDE_ENTRIES.map((name) => `<script type="module" src="/${ACDE_DIR}/${name}"></script>`).join('')
 await writeFile(app, html.replace('<head>', `<head><script src="webidl-enumerable.js"></script>${entries}`))
