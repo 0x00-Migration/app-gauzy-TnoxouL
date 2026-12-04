@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+const SETTINGS = ['-c', 'listen_addresses=', '-c', 'synchronous_commit=off']
 const READY_TIMEOUT_MS = 60_000
 export const DATABASE = 'postgres'
 export const USER = 'gauzy'
@@ -25,7 +26,10 @@ export async function startPostgres(home: string, data: string, sockets: string)
   await mkdir(sockets, { recursive: true })
   const deadline = Date.now() + READY_TIMEOUT_MS
   while (Date.now() < deadline) {
-    const server = Bun.spawn([bin('postgres'), '-D', data, '-k', sockets, '-c', 'listen_addresses='], { stdout: 'inherit', stderr: 'inherit' })
+    const server = Bun.spawn([bin('postgres'), '-D', data, '-k', sockets, ...SETTINGS], {
+      stdout: 'inherit',
+      stderr: 'inherit',
+    })
     while (Date.now() < deadline && server.exitCode === null) {
       if (await readyAs(data, server.pid)) return
       await Bun.sleep(200)
