@@ -9,13 +9,14 @@
   - API：镜像 `ghcr.io/ever-co/gauzy-api`，取应用所在的两层（按摘要固定）
   - 网页：镜像 `ghcr.io/ever-co/gauzy-webapp`，取静态文件和占位符替换表两层（按摘要固定）
 - 数据库：[theseus-rs/postgresql-binaries](https://github.com/theseus-rs/postgresql-binaries) 的 PostgreSQL 17.12 便携版（自带依赖库），PostgreSQL 许可证
+- 发票 PDF 字体：[notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) `Sans2.004` 的 Noto Sans SC Regular（简体子集），SIL Open Font License 1.1，见下文“新功能”
 
 `scripts/vendor.ts` 把以上内容按固定版本下载到 `vendor/`（不进 Git），逐个核对 SHA-256。
 
 ## 改了什么
 
 - **API 的依赖裁剪**：镜像里的 `node_modules` 有 2.2 GB，其中大半是网页端和构建工具的包。`scripts/api-packages.txt` 列出 API 运行时实际加载的 881 个包（跑一遍启动并用 strace 记录得到），只保留这些，再去掉源码映射、类型声明和文档，剩 471 MB。
-- **资源与上传目录**（`scripts/vendor.ts` 里的 `PATCHES`，两处文字替换）：API 在 `main.js` 和 `@gauzy/config` 里按 `__dirname` 推算资源目录和公开目录，不在 `/srv/gauzy` 时会落到安装目录以外。改成由 `GAUZY_ASSET_PATH`、`GAUZY_PUBLIC_PATH` 决定：种子资源读安装目录，上传、导出写应用数据目录。
+- **资源与上传目录**（`scripts/vendor.ts` 里的 `PATCHES`，前两处文字替换）：API 在 `main.js` 和 `@gauzy/config` 里按 `__dirname` 推算资源目录和公开目录，不在 `/srv/gauzy` 时会落到安装目录以外。改成由 `GAUZY_ASSET_PATH`、`GAUZY_PUBLIC_PATH` 决定：种子资源读安装目录，上传、导出写应用数据目录。
 - **后端**（`server.ts`、`src/server/`）：
   - 首次启动在数据目录 `postgres/` 里 `initdb`，之后启动 PostgreSQL，只监听应用套接字目录里的 Unix 套接字（`listen_addresses` 为空，不开 TCP）；以 `postmaster.pid` 里的进程号和 `ready` 状态判断就绪，重启时旧实例还没退干净也不会误判。
   - 生成一次 JWT、会话等密钥和三个内置种子账号的随机密码，存在数据目录 `gauzy/secrets.json`（权限 600）。
@@ -27,7 +28,7 @@
   - 字体打包进应用：样式表里引用的四个 Google 字体（Inter、Open Sans、Roboto、Crimson Text）换成 Fontsource 包里的同名字体（`scripts/fonts.ts`，只带用到的字重的 woff2，2.4 MB），没有网络也能马上显示。
   - `webidl-enumerable.js` 在所有脚本之前运行：zone.js 靠枚举原型来复制 `MutationObserver`、`FileReader`，而当前运行时把这些方法定义成了不可枚举，复制后 `observe()`、`readAsText()` 都丢了，页面卡在骨架屏。这段脚本把它们改成可枚举（按 Web IDL 本应如此；已报告：0x00-Community/libacde#24）。
   - 网页端启动时会先加载 Google 地图脚本（密钥为空也照样加载）并等它完成；连不上 Google 时这个请求一直挂着，页面就停在骨架屏。构建时给加载函数加一句“没有密钥就直接失败”，上游本来就会接住这个失败，记一条警告后继续启动。
-  - 把 `page/acde/` 复制进页面，并在 `app.html` 里注入其中的 `actions.js`、`a11y.js`，见下文“总管”。
+  - 把 `page/acde/` 复制进页面，并在 `app.html` 里注入其中的 `actions.js`、`a11y.js`、`tools.js` 和 `tools.css`，见下文“总管”“新功能”。
 
 ## 服务
 
@@ -49,7 +50,36 @@
 
 ## 新功能
 
-暂无。
+四个功能都和 Dopame 桌面打通：读写系统的“文档”“下载”文件夹（`acde.config.jsonc` 里声明 `fs` 的这两个位置和 `paths`），用系统默认应用打开导出的文件（`openFiles`，`acde:openPath`），逾期提醒发桌面通知。每个都有界面入口——顶栏计时器左边的“Dopame 工具”按钮打开的面板——也都声明成总管能调用的功能。
+
+| 功能 | 用途 | 界面 | 总管能调用 |
+| --- | --- | --- | --- |
+| 发票存为 PDF 并打开 | 把一张发票导出成 PDF 存到“文档”，随即用系统默认应用打开，可直接发给客户或打印；中文客户名、明细正常显示 | 面板“发票导出 PDF” | `export_invoice_pdf` |
+| 客户对账单 | 某个客户在一段时间内每张发票的金额、已付、未付和合计，存成 CSV 到“文档”并打开，可直接用表格软件查看、发给客户核对 | 面板“客户对账单” | `client_statement` |
+| 逾期提醒 | 已过到期日仍未付清的发票（不含草稿），按逾期天数排序；打开应用时顶栏按钮显示逾期张数，每个组织每天发一次桌面通知 | 顶栏按钮、桌面通知、面板“逾期提醒” | `overdue_invoices` |
+| 从 CSV 导入客户 | 用系统文件选择器选一个 CSV，预览能导入哪些、哪些行有问题，再批量添加；表头认 name/名称/客户、email/邮箱、phone/电话，同名客户不重复添加 | 面板“从 CSV 导入客户” | `import_clients`（读“文档”或“下载”里的文件） |
+
+实现：
+
+- 发票 PDF 用 Gauzy 后端自带的 `GET /api/invoices/download/:id` 生成。上游的生成器只用 PDF 内置的 Helvetica，没有中文字形，中文全是乱码；`scripts/vendor.ts` 随包带 [Noto Sans SC](https://github.com/notofonts/noto-cjk)（简体子集，OFL 许可证，按固定版本下载并核对 SHA-256，放在 `vendor/pdf-font/`），再用一处文字替换让生成器改用这个字体（经环境变量 `GAUZY_PDF_FONT` 传路径），PDF 里只嵌入用到的字。上游网页端的“下载”按钮也因此能出中文发票。
+- 对账单、逾期判断用发票的金额、已付金额和到期日，日期按本地时区算。
+- 页面代码在 `page/acde/features/`（功能本身）、`page/acde/tools/`（面板）、`page/acde/tools.js`（顶栏按钮和逾期提醒），总管功能在 `page/acde/actions/extras.js`，两边调用同一段逻辑。
+
+怎么验：
+
+1. **发票存为 PDF 并打开**：先按核心功能 4 开一张发票 → 顶栏“Dopame 工具”→“发票导出 PDF”选这张发票 →“存为 PDF 并打开”→ 系统用默认的 PDF 应用打开它，“文档”里有“发票 号码 客户名.pdf”，客户名和明细中文正常。
+2. **客户对账单**：面板“客户对账单”选客户，起止日期默认今年 1 月 1 日到今天 →“生成对账单并打开”→ 状态行显示张数、金额、已付、未付，“文档”里有“对账单 客户 起 至 止.csv”并被打开，每张发票一行，最后一行合计。
+3. **逾期提醒**：开一张到期日在过去的发票，在发票页把它标为“已发送”→ 重新打开应用 → 顶栏按钮变成“Dopame 工具（1 张逾期）”，桌面弹出“Gauzy：1 张发票逾期未付”的通知 → 面板“逾期提醒”列出它和逾期天数，点“查看”跳到这张发票。
+4. **从 CSV 导入客户**：准备一个 CSV（第一行 `名称,邮箱,电话`）→ 面板“选择 CSV 文件…”选它 → 列出可导入的客户和跳过的行（名称为空、邮箱格式不对）→“导入”→ 左侧“联系人 → 客户”里出现新客户；再导一次提示都已存在。
+
+本地调试：
+
+```bash
+acdev action gauzy export_invoice_pdf '{"invoice":"4"}'
+acdev action gauzy client_statement '{"client":"星辰贸易公司","from":"2026-01-01"}'
+acdev action gauzy overdue_invoices '{}'
+acdev action gauzy import_clients '{"file":"客户名单.csv","preview":true}'
+```
 
 ## 总管
 
