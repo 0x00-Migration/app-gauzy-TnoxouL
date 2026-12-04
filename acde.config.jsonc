@@ -7,7 +7,7 @@
   "framework": "script",
   "backend": {
     "lifetime": "app",
-    "files": ["vendor/postgres", "vendor/gauzy-api"]
+    "files": ["vendor/postgres", "vendor/gauzy-api", "vendor/pdf-font"]
   },
   "capabilities": {},
   "optional": [],

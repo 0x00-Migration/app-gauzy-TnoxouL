@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..')
@@ -43,6 +43,9 @@ const untar = async (archive: string, into: string, ...args: string[]) => {
   await run(['tar', '-xzf', archive, '-C', into, ...args])
 }
 
+const PDF_FONT = 'NotoSansSC-Regular.otf'
+const PDF_FONT_STYLES = ['normal', 'bold', 'italics', 'bolditalics']
+
 const NOT_AT_RUNTIME = ['*.map', '*.d.ts', '*.d.mts', '*.d.cts', '*.md']
 
 async function pruneModules(app: string): Promise<void> {
@@ -70,13 +73,23 @@ const PATCHES = [
     from: "if (__dirname.startsWith('/srv/gauzy')) {\n    // Set paths specific to Docker deployment\n    assetPath = '/srv/gauzy/apps/api/src/assets';\n    assetPublicPath = '/srv/gauzy/apps/api/public';",
     to: 'if (process.env.GAUZY_ASSET_PATH) {\n    assetPath = process.env.GAUZY_ASSET_PATH;\n    assetPublicPath = process.env.GAUZY_PUBLIC_PATH;',
   },
+  {
+    file: 'node_modules/@gauzy/core/src/lib/invoice/pdfmaker.service.js',
+    from: [
+      "normal: 'Helvetica',",
+      "bold: 'Helvetica-Bold',",
+      "italics: 'Helvetica-Oblique',",
+      "bolditalics: 'Helvetica-BoldOblique'",
+    ].join('\n        '),
+    to: PDF_FONT_STYLES.map((style) => `${style}: process.env.GAUZY_PDF_FONT`).join(',\n        '),
+  },
 ]
 
-async function patchAssetPaths(app: string): Promise<void> {
+async function applyPatches(app: string): Promise<void> {
   for (const patch of PATCHES) {
     const file = join(app, patch.file)
     const code = await readFile(file, 'utf8')
-    if (!code.includes(patch.from)) throw new Error(`${patch.file}: the asset path branch to patch is not there`)
+    if (!code.includes(patch.from)) throw new Error(`${patch.file}: the code to patch is not there`)
     await writeFile(file, code.replace(patch.from, patch.to))
   }
 }
@@ -105,7 +118,20 @@ const PARTS: readonly Part[] = [
     unpack: async (archives, into) => {
       for (const archive of archives) await untar(archive, into, '--strip-components=2', 'srv/gauzy')
       await pruneModules(into)
-      await patchAssetPaths(into)
+      await applyPatches(into)
+    },
+  },
+  {
+    name: 'pdf-font',
+    blobs: [
+      {
+        url: 'https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
+        sha256: 'faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9',
+      },
+    ],
+    unpack: async ([font], into) => {
+      await mkdir(into, { recursive: true })
+      await copyFile(font!, join(into, PDF_FONT))
     },
   },
   {

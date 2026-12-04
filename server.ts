@@ -7,4 +7,5 @@ const data = process.cwd()
 const sockets = process.env.ACDE_APP_SOCKETS ?? join(data, 'sockets')
 
 await startPostgres(join(vendor, 'postgres'), join(data, 'postgres'), sockets)
-await startGauzy(join(vendor, 'gauzy-api'), join(data, 'gauzy'), sockets)
+const pdfFont = join(vendor, 'pdf-font', 'NotoSansSC-Regular.otf')
+await startGauzy(join(vendor, 'gauzy-api'), pdfFont, join(data, 'gauzy'), sockets)

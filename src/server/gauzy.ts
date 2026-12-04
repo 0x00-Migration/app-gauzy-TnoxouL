@@ -27,7 +27,7 @@ async function secrets(file: string): Promise<Secrets> {
   return made
 }
 
-export async function startGauzy(app: string, data: string, sockets: string): Promise<void> {
+export async function startGauzy(app: string, pdfFont: string, data: string, sockets: string): Promise<void> {
   const publicDir = join(data, 'public')
   for (const dir of PUBLIC_DIRS) await mkdir(join(publicDir, dir), { recursive: true })
   Object.assign(process.env, {
@@ -49,6 +49,7 @@ export async function startGauzy(app: string, data: string, sockets: string): Pr
     FILE_PROVIDER: 'LOCAL',
     GAUZY_ASSET_PATH: join(app, 'assets'),
     GAUZY_PUBLIC_PATH: publicDir,
+    GAUZY_PDF_FONT: pdfFont,
   })
   await import(join(app, 'main.js'))
 }
