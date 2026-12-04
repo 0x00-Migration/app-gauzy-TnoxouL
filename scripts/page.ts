@@ -44,12 +44,23 @@ if (!/<head>/.test(html)) throw new Error('gauzy-web index.html has no <head>')
 await writeFile(app, html.replace('<head>', '<head><script src="webidl-enumerable.js"></script>'))
 await cp(join(ROOT, 'page', 'index.html'), join(DIST, 'index.html'))
 for (const name of ['replacements.sed', 'entrypoint.prod.sh', 'entrypoint.compose.sh']) await rm(join(DIST, name), { force: true })
+const MAPS_LOADER = /load\((\w+)\)\{(?=const \w+=`https:\/\/maps\.googleapis\.com\/maps\/api\/js\?key=\$\{\1\})/
+const refuseWithoutKey = (head: string, key: string) =>
+  `${head}if(!${key})return Promise.reject(new Error("no Google Maps API key"));`
+
+let mapsLoaders = 0
 for (const name of await readdir(DIST)) {
   if (!name.endsWith('.js')) continue
   const file = join(DIST, name)
   const code = await readFile(file, 'utf8')
-  if (code.includes('DOCKER_')) await writeFile(file, code.replace(PLACEHOLDER, (_, key: string) => VALUES[key] ?? ''))
+  let next = code.includes('DOCKER_') ? code.replace(PLACEHOLDER, (_, key: string) => VALUES[key] ?? '') : code
+  if (MAPS_LOADER.test(next)) {
+    next = next.replace(MAPS_LOADER, refuseWithoutKey)
+    mapsLoaders++
+  }
+  if (next !== code) await writeFile(file, next)
 }
+if (mapsLoaders !== 1) throw new Error(`expected one Google Maps loader to guard, found ${mapsLoaders}`)
 
 const fonts = await bundleFonts(join(DIST, 'fonts'))
 for (const name of await readdir(DIST)) {
