@@ -32,6 +32,8 @@
 
 ## 服务
 
+- 内存：清单写 `heapMb: 1024`，应用沙箱的内存上限因此是 4 GiB。不写时上限只有约 1 GiB，Dopame OS 上数据库加 API 会在首次启动跑迁移时超限被系统杀掉。
+- 随包 PostgreSQL 以 `synchronous_commit=off` 启动：提交不逐个等落盘，虚拟机磁盘上首次迁移从半小时以上降到几分钟；崩溃时最多丢最后不到一秒的提交，数据库保持一致。
 - 随包：PostgreSQL 17.12，通信用 AF_UNIX：套接字放在 `$ACDE_APP_SOCKETS/.s.PGSQL.5432`，API 用 `DB_HOST=<该目录>` 连接。
 - 不用 Redis（`REDIS_ENABLED=false`，Gauzy 支持关闭，缓存与会话改在进程内）。
 - 没有现场安装的服务。

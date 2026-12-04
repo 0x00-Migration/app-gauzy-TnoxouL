@@ -5,6 +5,7 @@
   "label": "Ever Gauzy",
   "icon": "office-calendar",
   "framework": "script",
+  "heapMb": 1024,
   "backend": {
     "lifetime": "app",
     "files": ["vendor/postgres", "vendor/gauzy-api", "vendor/pdf-font"]
