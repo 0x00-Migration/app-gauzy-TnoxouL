@@ -1,5 +1,6 @@
 import { actions } from 'acde:actions'
 import * as contacts from './actions/contacts.js'
+import * as extras from './actions/extras.js'
 import * as invoices from './actions/invoices.js'
 import * as organizations from './actions/organizations.js'
 import * as time from './actions/time.js'
@@ -18,6 +19,10 @@ const HANDLERS = {
   list_time_logs: time.list_time_logs,
   create_invoice: invoices.create_invoice,
   list_invoices: invoices.list_invoices,
+  export_invoice_pdf: extras.export_invoice_pdf,
+  client_statement: extras.client_statement,
+  overdue_invoices: extras.overdue_invoices,
+  import_clients: extras.import_clients,
 }
 
 const asError = (error) =>

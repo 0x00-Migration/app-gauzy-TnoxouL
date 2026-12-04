@@ -38,7 +38,7 @@ export async function session() {
   return { token, userId: user.id, tenantId: user.tenantId, organization }
 }
 
-export async function api(ctx, path, { method = 'GET', body } = {}) {
+const request = async (ctx, path, { method = 'GET', body } = {}) => {
   const res = await fetch(`/api${path}`, {
     method,
     headers: {
@@ -49,12 +49,16 @@ export async function api(ctx, path, { method = 'GET', body } = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  if (res.ok) return res
   const data = parse(await res.text())
   if (res.status === 401) fail('not_signed_in', '登录已失效，请先在 Gauzy 窗口里重新登录')
   if (res.status === 403) fail('forbidden', messageOf(data) ?? '当前账号没有权限做这件事')
-  if (!res.ok) fail('upstream_error', messageOf(data) ?? `Gauzy 返回 ${res.status}`)
-  return data
+  fail('upstream_error', messageOf(data) ?? `Gauzy 返回 ${res.status}`)
 }
+
+export const api = async (ctx, path, options) => parse(await (await request(ctx, path, options)).text())
+
+export const apiBytes = async (ctx, path) => new Uint8Array(await (await request(ctx, path)).arrayBuffer())
 
 export const scope = (ctx, extra = {}) =>
   new URLSearchParams({

@@ -1,6 +1,6 @@
 import { api, fail, navigate, pick, scope, session, text } from '../gauzy.js'
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PAGE_SIZE = '100'
 
 const fullName = (user) => [user?.firstName, user?.lastName].filter(Boolean).join(' ')
@@ -52,12 +52,8 @@ export async function add_employee(args) {
   return { id: made.id, name, email, summary: `已在“${ctx.organization.name}”添加员工 ${name}（${email}），可用该邮箱和密码登录` }
 }
 
-export async function add_client(args) {
-  const name = text(args, 'name', { max: 100 })
-  const email = text(args, 'email', { required: false, max: 120, pattern: EMAIL, hint: '应为电子邮件地址' })
-  const phone = text(args, 'phone', { required: false, max: 40 })
-  const ctx = await session()
-  const made = await api(ctx, '/organization-contact', {
+export const createClient = (ctx, { name, email, phone }) =>
+  api(ctx, '/organization-contact', {
     method: 'POST',
     body: {
       name,
@@ -68,6 +64,13 @@ export async function add_client(args) {
       tenantId: ctx.tenantId,
     },
   })
+
+export async function add_client(args) {
+  const name = text(args, 'name', { max: 100 })
+  const email = text(args, 'email', { required: false, max: 120, pattern: EMAIL, hint: '应为电子邮件地址' })
+  const phone = text(args, 'phone', { required: false, max: 40 })
+  const ctx = await session()
+  const made = await createClient(ctx, { name, email, phone })
   navigate('contacts/clients')
   return { id: made.id, name, summary: `已在“${ctx.organization.name}”添加客户 ${name}` }
 }

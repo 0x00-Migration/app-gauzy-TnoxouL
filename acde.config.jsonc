@@ -9,7 +9,10 @@
     "lifetime": "app",
     "files": ["vendor/postgres", "vendor/gauzy-api", "vendor/pdf-font"]
   },
-  "capabilities": {},
+  "capabilities": {
+    "fs": { "roots": ["documents", "downloads"], "paths": true },
+    "openFiles": true
+  },
   "optional": [],
   "services": [],
   "requests": [],
@@ -161,6 +164,53 @@
         }
       },
       "annotations": { "readOnly": true }
+    },
+    {
+      "name": "export_invoice_pdf",
+      "description": "把一张发票导出成 PDF，存到系统“文档”文件夹，默认随即用系统默认应用打开。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "invoice": { "type": "string", "description": "发票号（如 \"3\"）或发票编号" },
+          "open": { "type": "boolean", "description": "存好后是否打开，默认是" }
+        },
+        "required": ["invoice"]
+      }
+    },
+    {
+      "name": "client_statement",
+      "description": "生成某个客户在一段时间内的对账单：每张发票的金额、已付、未付及合计，默认存成 CSV 到“文档”。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client": { "type": "string", "description": "客户名称或编号" },
+          "from": { "type": "string", "description": "开票日期起，YYYY-MM-DD，默认今年 1 月 1 日" },
+          "to": { "type": "string", "description": "开票日期止，YYYY-MM-DD，默认今天" },
+          "save": { "type": "boolean", "description": "是否存成 CSV，默认是" },
+          "open": { "type": "boolean", "description": "存好后是否打开，默认否" }
+        },
+        "required": ["client"]
+      }
+    },
+    {
+      "name": "overdue_invoices",
+      "description": "列出已过到期日仍未付清的发票（不含草稿），按逾期天数从多到少，带客户、未付金额。",
+      "inputSchema": { "type": "object", "properties": {} },
+      "annotations": { "readOnly": true }
+    },
+    {
+      "name": "import_clients",
+      "description": "从“文档”或“下载”里的 CSV 文件批量添加客户。表头要有名称列（name/名称/客户），可选邮箱列（email/邮箱）、电话列（phone/电话）；已存在的同名客户跳过。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string", "description": "CSV 文件名" },
+          "folder": { "type": "string", "enum": ["documents", "downloads"], "description": "文件所在文件夹，默认 documents" },
+          "preview": { "type": "boolean", "description": "只预览能导入哪些，不添加" }
+        },
+        "required": ["file"]
+      },
+      "longRunning": true
     }
   ]
 }
