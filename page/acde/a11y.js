@@ -34,6 +34,7 @@ const DATE_ICONS = {
 
 const HEADER_LINKS = [say('有什么新的', "What's new"), say('快捷设置', 'Quick settings')]
 const SOCIAL = { github: 'GitHub', gitlab: 'GitLab', facebook: 'Facebook', linkedin: 'LinkedIn' }
+const SIGN_IN = { ...SOCIAL, google: 'Google', twitter: 'X', microsoft: 'Microsoft' }
 
 const iconOf = (el) =>
   el.querySelector('nb-icon')?.getAttribute('icon') ??
@@ -56,7 +57,14 @@ const selectName = (el) => {
   return label ?? (value || null)
 }
 
+const signIn = (el) => {
+  const provider = SIGN_IN[new URL(el.href).pathname.split('/').pop()]
+  return provider ? say(`用 ${provider} 登录`, `Sign in with ${provider}`) : null
+}
+
 const rules = [
+  { selector: 'gauzy-switch-theme input[role="switch"]', name: () => say('深色主题', 'Dark theme') },
+  { selector: 'a.social-link[href*="/api/auth/"]', name: signIn },
   { selector: '.ng-arrow-wrapper, nb-toggle .toggle', hide: true },
   { selector: 'ngx-web-time-tracker button', force: true, name: (el) => TIMER_ICONS[iconOf(el)] ?? null },
   { selector: 'ngx-header .toggle-layout a.icon-container', name: headerLink },
