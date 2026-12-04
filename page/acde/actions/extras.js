@@ -1,5 +1,5 @@
 import { clientsFromCsv, importClients } from '../features/client-import.js'
-import { openedNote, readText, saveDocument, tryOpen } from '../features/files.js'
+import { readText, saveDocument } from '../features/files.js'
 import { exportInvoicePdf } from '../features/invoice-pdf.js'
 import { clientStatement, overdueInvoices, statementCsv, statementName } from '../features/receivables.js'
 import { api, fail, navigate, pick, scope, session, text } from '../gauzy.js'
@@ -23,8 +23,8 @@ export async function export_invoice_pdf(args) {
   const wanted = text(args, 'invoice', { max: 60 })
   const ctx = await session()
   const invoice = await findInvoice(ctx, wanted)
-  const result = await exportInvoicePdf(ctx, invoice, { open: args.open !== false })
-  return { ...result, summary: `已把 ${result.number} 号发票存为“文档”里的 ${result.file}${openedNote(result)}` }
+  const result = await exportInvoicePdf(ctx, invoice)
+  return { ...result, summary: `已把 ${result.number} 号发票存为“文档”里的 ${result.file}` }
 }
 
 export async function client_statement(args) {
@@ -36,14 +36,12 @@ export async function client_statement(args) {
   const ctx = await session()
   const statement = await clientStatement(ctx, await findClient(ctx, wanted), { from, to })
   const file = args.save === false ? null : await saveDocument(statementName(statement), statementCsv(statement))
-  const opening = file && args.open ? await tryOpen(file) : { opened: false }
   const { total, paid, due } = statement.totals
   const amounts = `金额 ${total}，已付 ${paid}，未付 ${due} ${statement.currency}`
-  const saved = file ? `；对账单已存到“文档”：${file}${openedNote(opening)}` : ''
+  const saved = file ? `；对账单已存到“文档”：${file}` : ''
   return {
     ...statement,
     file,
-    ...opening,
     summary: `${statement.client} 在 ${from} 至 ${to} 共 ${statement.invoices.length} 张发票，${amounts}${saved}`,
   }
 }

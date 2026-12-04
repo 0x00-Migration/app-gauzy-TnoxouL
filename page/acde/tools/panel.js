@@ -1,13 +1,13 @@
 import { clientsOf } from '../actions/contacts.js'
 import { clientsFromCsv, importClients } from '../features/client-import.js'
-import { chooseText, openedNote, saveDocument, tryOpen } from '../features/files.js'
+import { chooseText, saveDocument } from '../features/files.js'
 import { exportInvoicePdf } from '../features/invoice-pdf.js'
 import { clientStatement, overdueInvoices, statementCsv, statementName } from '../features/receivables.js'
 import { api, navigate, scope, session } from '../gauzy.js'
 import { attempt, button, h, section, statusLine, toast } from './ui.js'
 
 const PANEL = 'dopamePanel'
-const CSV_FILTER = [{ name: 'CSV', globs: ['*.csv'] }]
+const CSV = { 'text/csv': ['.csv'] }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const select = (label, options) =>
@@ -36,13 +36,13 @@ async function invoiceSection(ctx) {
     `${i.invoiceNumber} 号 ${i.toContact?.name ?? ''} ${i.totalValue} ${i.currency}`,
   ])
   const which = select('发票', options)
-  const save = button('存为 PDF 并打开', () =>
+  const save = button('存为 PDF 到“文档”', () =>
     attempt(status, async () => {
       const result = await exportInvoicePdf(
         ctx,
         items.find((i) => i.id === which.value),
       )
-      return `已存到“文档”：${result.file}${openedNote(result)}`
+      return `已存到“文档”：${result.file}`
     }),
   )
   save.disabled = !options.length
@@ -59,15 +59,14 @@ async function statementSection(ctx) {
   )
   const from = dateInput('开票日期起', `${today.slice(0, 4)}-01-01`)
   const to = dateInput('开票日期止', today)
-  const make = button('生成对账单并打开', () =>
+  const make = button('生成对账单到“文档”', () =>
     attempt(status, async () => {
       if (!DATE.test(from.value) || !DATE.test(to.value)) return '日期要写成 YYYY-MM-DD'
       const chosen = clients.find((c) => c.id === client.value)
       const statement = await clientStatement(ctx, chosen, { from: from.value, to: to.value })
       const file = await saveDocument(statementName(statement), statementCsv(statement))
-      const opening = await tryOpen(file)
       const { total, paid, due } = statement.totals
-      return `${statement.invoices.length} 张发票，金额 ${total}，已付 ${paid}，未付 ${due}；已存到“文档”：${file}${openedNote(opening)}`
+      return `${statement.invoices.length} 张发票，金额 ${total}，已付 ${paid}，未付 ${due}；已存到“文档”：${file}`
     }),
   )
   make.disabled = !clients.length
@@ -125,7 +124,7 @@ function importSection(ctx) {
   )
   const choose = button('选择 CSV 文件…', () =>
     attempt(status, async () => {
-      const chosen = await chooseText('选择客户 CSV', CSV_FILTER)
+      const chosen = await chooseText('客户 CSV', CSV)
       if (!chosen) return '没有选文件'
       const { clients, skipped } = clientsFromCsv(chosen.text)
       pending = clients

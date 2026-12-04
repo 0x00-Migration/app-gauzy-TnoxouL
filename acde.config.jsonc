@@ -12,8 +12,7 @@
     "files": ["vendor/postgres", "vendor/gauzy-api", "vendor/pdf-font"]
   },
   "capabilities": {
-    "fs": { "roots": ["documents", "downloads"], "paths": true },
-    "openFiles": true
+    "fs": { "roots": ["documents", "downloads"] }
   },
   "optional": [],
   "services": [],
@@ -169,12 +168,11 @@
     },
     {
       "name": "export_invoice_pdf",
-      "description": "把一张发票导出成 PDF，存到系统“文档”文件夹，默认随即用系统默认应用打开。",
+      "description": "把一张发票导出成 PDF（中文正常显示），存到系统“文档”文件夹，可直接发给客户或打印。",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "invoice": { "type": "string", "description": "发票号（如 \"3\"）或发票编号" },
-          "open": { "type": "boolean", "description": "存好后是否打开，默认是" }
+          "invoice": { "type": "string", "description": "发票号（如 \"3\"）或发票编号" }
         },
         "required": ["invoice"]
       }
@@ -188,8 +186,7 @@
           "client": { "type": "string", "description": "客户名称或编号" },
           "from": { "type": "string", "description": "开票日期起，YYYY-MM-DD，默认今年 1 月 1 日" },
           "to": { "type": "string", "description": "开票日期止，YYYY-MM-DD，默认今天" },
-          "save": { "type": "boolean", "description": "是否存成 CSV，默认是" },
-          "open": { "type": "boolean", "description": "存好后是否打开，默认否" }
+          "save": { "type": "boolean", "description": "是否存成 CSV，默认是" }
         },
         "required": ["client"]
       }
