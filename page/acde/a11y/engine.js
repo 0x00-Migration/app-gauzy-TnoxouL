@@ -69,6 +69,9 @@ const applyRule = (rule) => {
       el.setAttribute('aria-hidden', 'true')
       continue
     }
+    for (const [key, value] of Object.entries(rule.state?.(el) ?? {})) {
+      if (el.getAttribute(key) !== value) el.setAttribute(key, value)
+    }
     if (!rule.force && hasName(el)) continue
     const name = rule.name(el)
     if (!name) continue
@@ -93,6 +96,7 @@ export function startNaming({ rules, dialogs = '', style = '' }) {
     requestAnimationFrame(apply)
   }
   document.addEventListener('input', schedule, true)
+  document.addEventListener('change', schedule, true)
   new MutationObserver(schedule).observe(document.documentElement, WATCHED)
   schedule()
 }

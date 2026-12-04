@@ -38,7 +38,7 @@ const SOCIAL = { github: 'GitHub', gitlab: 'GitLab', facebook: 'Facebook', linke
 const iconOf = (el) =>
   el.querySelector('nb-icon')?.getAttribute('icon') ??
   el.querySelector('svg[data-icon]')?.getAttribute('data-icon') ??
-  [...(el.querySelector('i')?.classList ?? [])].find((name) => name.startsWith('fa-'))?.slice(3) ??
+  (el.querySelector('i')?.getAttribute('class') ?? '').split(/\s+/).find((name) => name.startsWith('fa-'))?.slice(3) ??
   null
 
 const valueOf = (el) => el.textContent.replace(/\s+/g, ' ').trim()
