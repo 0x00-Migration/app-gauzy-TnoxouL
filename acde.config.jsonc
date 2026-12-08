@@ -3,7 +3,7 @@
   "type": "app",
   "id": "gauzy",
   "label": "Ever Gauzy",
-  "icon": "office-calendar",
+  "icon": "x-office-calendar",
   "framework": "script",
   "entry": "app.html",
   "heapMb": 1024,
