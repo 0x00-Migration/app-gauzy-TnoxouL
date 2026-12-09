@@ -1,23 +1,15 @@
-import { api, navigate, session, text } from '../gauzy.js'
+import { api, navigate, organizationsOf, session, text } from '../gauzy.js'
 
 const CURRENCY = /^[A-Z]{3}$/
 
 export async function list_organizations() {
   const ctx = await session({ organizationRequired: false })
-  const query = new URLSearchParams({
-    'relations[]': 'organization',
-    'where[userId]': ctx.userId,
-    'where[tenantId]': ctx.tenantId,
-  })
-  const { items } = await api(ctx, `/user-organization?${query}`)
-  const organizations = items
-    .filter((item) => item.organization)
-    .map(({ organization }) => ({
-      id: organization.id,
-      name: organization.name,
-      currency: organization.currency,
-      current: organization.id === ctx.organization?.id,
-    }))
+  const organizations = (await organizationsOf(ctx)).map((organization) => ({
+    id: organization.id,
+    name: organization.name,
+    currency: organization.currency,
+    current: organization.id === ctx.organization?.id,
+  }))
   navigate('organizations')
   return {
     organizations,

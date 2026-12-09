@@ -30,12 +30,14 @@ export async function session({ organizationRequired = true } = {}) {
   const store = parse(localStorage.getItem(STORE_KEY)) ?? {}
   const token = store.persist?.token
   const user = store.app?.user
-  const organization = store.app?.selectedOrganization
   if (!token || !user) fail('not_signed_in', '请先在 Gauzy 窗口里登录')
   const me = await fetch('/api/user/me', { headers: { Authorization: `Bearer ${token}` } })
   if (!me.ok) fail('not_signed_in', '登录已失效，请先在 Gauzy 窗口里重新登录')
-  if (organizationRequired && !organization?.id) fail('no_organization', '当前没有选中的组织：先建一个组织，或在 Gauzy 窗口里进入一个组织')
-  return { token, userId: user.id, tenantId: user.tenantId, organization: organization?.id ? organization : null }
+  const ctx = { token, userId: user.id, tenantId: user.tenantId, organization: null }
+  const selected = store.app?.selectedOrganization
+  ctx.organization = selected?.id ? selected : ((await organizationsOf(ctx)).find((item) => item.isDefault) ?? null)
+  if (organizationRequired && !ctx.organization) fail('no_organization', '还没有组织，先建一个组织')
+  return ctx
 }
 
 const request = async (ctx, path, { method = 'GET', body } = {}) => {
@@ -118,4 +120,14 @@ export function rememberRunningTimer(config) {
   const store = parse(localStorage.getItem(STORE_KEY)) ?? {}
   store.timer = { ...store.timer, running: true, timerConfig: { ...store.timer?.timerConfig, ...config } }
   localStorage.setItem(STORE_KEY, JSON.stringify(store))
+}
+
+export async function organizationsOf(ctx) {
+  const query = new URLSearchParams({
+    'relations[]': 'organization',
+    'where[userId]': ctx.userId,
+    'where[tenantId]': ctx.tenantId,
+  })
+  const { items } = await api(ctx, `/user-organization?${query}`)
+  return items.map((item) => item.organization).filter(Boolean)
 }
