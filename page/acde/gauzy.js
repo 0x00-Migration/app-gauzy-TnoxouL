@@ -26,7 +26,7 @@ const messageOf = (data) => {
   return typeof data === 'string' && data ? data.slice(0, 300) : null
 }
 
-export async function session() {
+export async function session({ organizationRequired = true } = {}) {
   const store = parse(localStorage.getItem(STORE_KEY)) ?? {}
   const token = store.persist?.token
   const user = store.app?.user
@@ -34,8 +34,8 @@ export async function session() {
   if (!token || !user) fail('not_signed_in', '请先在 Gauzy 窗口里登录')
   const me = await fetch('/api/user/me', { headers: { Authorization: `Bearer ${token}` } })
   if (!me.ok) fail('not_signed_in', '登录已失效，请先在 Gauzy 窗口里重新登录')
-  if (!organization?.id) fail('no_organization', '当前没有选中的组织，先建一个组织')
-  return { token, userId: user.id, tenantId: user.tenantId, organization }
+  if (organizationRequired && !organization?.id) fail('no_organization', '当前没有选中的组织：先建一个组织，或在 Gauzy 窗口里进入一个组织')
+  return { token, userId: user.id, tenantId: user.tenantId, organization: organization?.id ? organization : null }
 }
 
 const request = async (ctx, path, { method = 'GET', body } = {}) => {
@@ -44,7 +44,7 @@ const request = async (ctx, path, { method = 'GET', body } = {}) => {
     headers: {
       Authorization: `Bearer ${ctx.token}`,
       'Tenant-Id': ctx.tenantId,
-      'Organization-Id': ctx.organization.id,
+      ...(ctx.organization && { 'Organization-Id': ctx.organization.id }),
       'Content-Type': 'application/json',
     },
     body: body === undefined ? undefined : JSON.stringify(body),
