@@ -122,7 +122,7 @@ acdev action gauzy create_invoice '{"client":"云帆物流","items":[{"descripti
 有事要告诉用户时发系统通知（Web Notification），显示在总管球旁边：
 
 - 打开应用时有逾期发票：“Gauzy：N 张发票逾期未付”，每个组织每天一次（见上文“新功能”）。
-- 计时器走了 4 个小时以上：“计时器已经走了 5 小时，忘了停的话点顶栏的计时器，或让总管停止”，同一次计时只提醒一次；页面每分钟查一次（`page/acde/features/reminders.js`）。
+- 计时器走了 4 个小时以上：“计时器已走了 5 小时，别忘了停”，同一次计时只提醒一次；页面每分钟查一次（`page/acde/features/reminders.js`）。
 
 ### 总管能操作
 
