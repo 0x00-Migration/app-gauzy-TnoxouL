@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DATABASE, USER } from './postgres'
 
 const ORIGIN = 'http://acde.local'
+const SESSION_SECONDS = 7 * 86_400
 const PUBLIC_DIRS = ['uploads', 'export', 'import', 'reports', 'integrations', 'screenshots']
 
 const SECRET_NAMES = [
@@ -50,6 +51,7 @@ export async function startGauzy(
     CLIENT_BASE_URL: ORIGIN,
     REDIS_ENABLED: 'false',
     SIGNUP_EMAIL_VERIFICATION_REQUIRED: 'false',
+    JWT_TOKEN_EXPIRATION_TIME: String(SESSION_SECONDS),
     DEMO: 'false',
     FILE_PROVIDER: 'LOCAL',
     GAUZY_ASSET_PATH: join(app, 'assets'),
