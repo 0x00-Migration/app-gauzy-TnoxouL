@@ -117,6 +117,13 @@ acdev action gauzy stop_timer
 acdev action gauzy create_invoice '{"client":"云帆物流","items":[{"description":"仓储流程咨询","price":800,"quantity":2.5}]}'
 ```
 
+### 主动提醒
+
+有事要告诉用户时发系统通知（Web Notification），显示在总管球旁边：
+
+- 打开应用时有逾期发票：“Gauzy：N 张发票逾期未付”，每个组织每天一次（见上文“新功能”）。
+- 计时器走了 4 个小时以上：“计时器已经走了 5 小时，忘了停的话点顶栏的计时器，或让总管停止”，同一次计时只提醒一次；页面每分钟查一次（`page/acde/features/reminders.js`）。
+
 ### 总管能操作
 
 Gauzy 界面里的图标按钮、下拉框和计时器有不少没有可读的名字，或者名字不对。`page/acde/a11y.js` 在页面变化时补上名字，跟随系统语言用中文或英文，按核心功能走到的地方都覆盖了：

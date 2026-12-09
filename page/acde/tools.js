@@ -1,5 +1,7 @@
 import { overdueInvoices } from './features/receivables.js'
+import { startReminders } from './features/reminders.js'
 import { session } from './gauzy.js'
+import { notify } from './notify.js'
 import { openPanel } from './tools/panel.js'
 import { button } from './tools/ui.js'
 
@@ -20,7 +22,7 @@ async function remindOverdue(tools) {
   const total = Math.round(overdue.reduce((sum, i) => sum + i.due, 0) * 100) / 100
   const [oldest] = overdue
   const body = `共 ${total} ${oldest.currency}，最久的是 ${oldest.client} 的 ${oldest.number} 号，已逾期 ${oldest.days_overdue} 天`
-  new Notification(`Gauzy：${overdue.length} 张发票逾期未付`, { body })
+  await notify(body, 'overdue', `Gauzy：${overdue.length} 张发票逾期未付`)
 }
 
 function mount() {
@@ -31,5 +33,6 @@ function mount() {
   remindOverdue(tools).catch(() => {})
 }
 
+startReminders()
 new MutationObserver(mount).observe(document.body, { childList: true, subtree: true })
 mount()

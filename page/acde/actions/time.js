@@ -14,7 +14,7 @@ import { clientsOf, findClient, myEmployee } from './contacts.js'
 const DAY = 86_400_000
 const TIMESHEET = 'employees/timesheets/daily'
 
-const statusOf = (ctx) => {
+export const statusOf = (ctx) => {
   const query = new URLSearchParams({ tenantId: ctx.tenantId, organizationId: ctx.organization.id, source: 'BROWSER' })
   return api(ctx, `/timesheet/timer/status?${query}`)
 }
