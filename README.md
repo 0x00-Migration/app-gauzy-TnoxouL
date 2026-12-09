@@ -89,7 +89,7 @@ acdev action gauzy import_clients '{"file":"客户名单.csv","preview":true}'
 
 ### 总管能调用
 
-`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 在页面一加载就用 `acde:actions` 登记处理函数。处理函数用窗口里当前登录的账号（网页端存在本地的令牌、租户和当前组织）调用 Gauzy 自己的接口，权限和人手动操作时一样；没登录时返回 `not_signed_in`。客户、员工可以用名字或编号指定。做完会把窗口切到结果页。
+`acde.config.jsonc` 的 `actions` 声明了下面这些功能，`page/acde/actions.js` 在页面一加载就用 `acde:actions` 登记处理函数。处理函数用窗口里当前登录的账号（网页端存在本地的令牌、租户和当前组织）调用 Gauzy 自己的接口，权限和人手动操作时一样；没登录时返回 `not_signed_in`。客户、员工可以用名字或编号指定。做完会把窗口切到结果页。结果里可能带 `next`：接下来可以用哪个功能做什么（如开完发票后用 `export_invoice_pdf` 存成 PDF、停止计时后用 `create_invoice` 给客户开发票），总管据此顺着往下做或向用户提议；这张表在 `page/acde/actions.js` 的 `NEXT`。
 
 | 功能 | 用途 | 对应核心功能 |
 | --- | --- | --- |
