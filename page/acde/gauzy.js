@@ -116,11 +116,16 @@ export function reloadAt(route, prepare) {
   }, 300)
 }
 
-export function rememberRunningTimer(config) {
+function saveTimer(change) {
   const store = parse(localStorage.getItem(STORE_KEY)) ?? {}
-  store.timer = { ...store.timer, running: true, timerConfig: { ...store.timer?.timerConfig, ...config } }
+  store.timer = { ...store.timer, ...change(store.timer ?? {}) }
   localStorage.setItem(STORE_KEY, JSON.stringify(store))
 }
+
+export const rememberRunningTimer = (config) =>
+  saveTimer((timer) => ({ running: true, timerConfig: { ...timer.timerConfig, ...config } }))
+
+export const forgetRunningTimer = () => saveTimer(() => ({ running: false }))
 
 export async function organizationsOf(ctx) {
   const query = new URLSearchParams({

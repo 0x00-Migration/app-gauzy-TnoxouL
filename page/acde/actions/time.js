@@ -1,4 +1,14 @@
-import { api, fail, navigate, reloadAt, rememberRunningTimer, session, text, time } from '../gauzy.js'
+import {
+  api,
+  fail,
+  forgetRunningTimer,
+  navigate,
+  reloadAt,
+  rememberRunningTimer,
+  session,
+  text,
+  time,
+} from '../gauzy.js'
 import { clientsOf, findClient, myEmployee } from './contacts.js'
 
 const DAY = 86_400_000
@@ -82,7 +92,7 @@ export async function stop_timer() {
       stoppedAt,
     },
   })
-  navigate(TIMESHEET)
+  reloadAt(TIMESHEET, forgetRunningTimer)
   const spent = seconds(log.startedAt, stoppedAt)
   return { seconds: spent, summary: `已停止计时，这段记了 ${spoken(spent)}` }
 }
