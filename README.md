@@ -13,6 +13,20 @@
 
 `scripts/vendor.ts` 把以上内容按固定版本下载到 `vendor/`（不进 Git），逐个核对 SHA-256。
 
+## 安装
+
+在 Dopame OS 的终端里（系统自带 git、bun 和 acdev）：
+
+```bash
+git clone https://github.com/0x00-Migration/app-gauzy-TnoxouL.git
+cd app-gauzy-TnoxouL
+bun install
+bun run vendor
+acdev install
+```
+
+`bun run vendor` 按固定版本下载随包程序到 `vendor/` 并核对 SHA-256；`acdev install` 打包并装进 `~/.local/share/acde/packages/gauzy`。装好后注销并重新登录（系统在登录时读取已装的应用），启动台里就有“Gauzy”，点开即可。首次打开要初始化数据库，几十秒到一两分钟，之后打开都很快。不用另装依赖、改配置或敲别的命令。
+
 ## 改了什么
 
 - **API 的依赖裁剪**：镜像里的 `node_modules` 有 2.2 GB，其中大半是网页端和构建工具的包。`scripts/api-packages.txt` 列出 API 运行时实际加载的 881 个包（跑一遍启动并用 strace 记录得到），只保留这些，再去掉源码映射、类型声明和文档，剩 471 MB。
