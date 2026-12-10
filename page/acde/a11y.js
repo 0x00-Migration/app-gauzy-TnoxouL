@@ -85,3 +85,12 @@ const rules = [
 ]
 
 startNaming({ rules, dialogs: 'nb-dialog-container, nb-window' })
+
+document.addEventListener(
+  'input',
+  (event) => {
+    if (!event.target.closest?.('angular2-smart-table')) return
+    event.target.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }))
+  },
+  true,
+)
