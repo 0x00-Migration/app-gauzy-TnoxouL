@@ -44,6 +44,11 @@ const iconOf = (el) =>
 
 const valueOf = (el) => el.textContent.replace(/\s+/g, ' ').trim()
 const shown = (el) => el.getBoundingClientRect().width > 0
+const CLEAR_MARK = /^×\s*|\s*×$/g
+const selectedText = (value) => valueOf(value.querySelector('.ng-value-label') ?? value).replace(CLEAR_MARK, '')
+const selectedOf = (el) => ({
+  'aria-valuetext': [...el.closest('ng-select').querySelectorAll('.ng-value')].map(selectedText).join('、'),
+})
 
 const headerLink = (el) => {
   const links = [...document.querySelectorAll('ngx-header .toggle-layout a.icon-container')].filter(shown)
@@ -74,10 +79,16 @@ const rules = [
   {
     selector: 'ng-select:not(.employee):not([class*="organization"]) input',
     force: true,
+    state: selectedOf,
     name: (el) => fieldLabel(el.closest('ng-select')),
   },
-  { selector: 'ng-select.employee input', force: true, name: () => say('选择员工', 'Select employee') },
-  { selector: 'ng-select[class*="organization"] input', force: true, name: () => say('选择组织', 'Select organization') },
+  { selector: 'ng-select.employee input', force: true, state: selectedOf, name: () => say('选择员工', 'Select employee') },
+  {
+    selector: 'ng-select[class*="organization"] input',
+    force: true,
+    state: selectedOf,
+    name: () => say('选择组织', 'Select organization'),
+  },
   { selector: 'nb-select > button', force: true, name: selectName },
   { selector: 'nb-option', role: 'option', force: true, name: valueOf },
   { selector: 'button, a', name: (el) => ICONS[iconOf(el)] ?? null },
