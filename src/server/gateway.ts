@@ -28,6 +28,10 @@ export function serveGateway(ready: Promise<void>, sockets: string): void {
   Bun.serve({
     port: PUBLIC_PORT,
     idleTimeout: 0,
+    error(error) {
+      console.warn(`request failed: ${error.message}`)
+      return new Response('Gauzy is not answering', { status: 503 })
+    },
     async fetch(req) {
       await ready
       const url = new URL(req.url)
