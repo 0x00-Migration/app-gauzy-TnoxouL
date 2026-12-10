@@ -1,9 +1,11 @@
+import type { Subprocess } from 'bun'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const SETTINGS = ['-c', 'listen_addresses=', '-c', 'synchronous_commit=off']
 const READY_TIMEOUT_MS = 60_000
+const STOP_TIMEOUT_MS = 15_000
 export const DATABASE = 'postgres'
 export const USER = 'gauzy'
 
@@ -15,6 +17,16 @@ const run = async (cmd: string[]) => {
 const readyAs = async (data: string, pid: number) => {
   const lines = (await readFile(join(data, 'postmaster.pid'), 'utf8').catch(() => '')).trim().split('\n')
   return Number(lines[0]) === pid && lines.at(-1)?.trim() === 'ready'
+}
+
+function stopWithBackend(server: Subprocess): void {
+  const stop = async () => {
+    server.kill('SIGINT')
+    await Promise.race([server.exited, Bun.sleep(STOP_TIMEOUT_MS)])
+    process.exit(0)
+  }
+  process.once('SIGTERM', stop)
+  process.once('SIGINT', stop)
 }
 
 export async function startPostgres(home: string, data: string, sockets: string): Promise<void> {
@@ -31,7 +43,7 @@ export async function startPostgres(home: string, data: string, sockets: string)
       stderr: 'inherit',
     })
     while (Date.now() < deadline && server.exitCode === null) {
-      if (await readyAs(data, server.pid)) return
+      if (await readyAs(data, server.pid)) return stopWithBackend(server)
       await Bun.sleep(200)
     }
     await Bun.sleep(1000)

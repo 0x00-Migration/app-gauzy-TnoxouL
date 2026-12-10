@@ -32,7 +32,7 @@ acdev install
 - **API 的依赖裁剪**：镜像里的 `node_modules` 有 2.2 GB，其中大半是网页端和构建工具的包。`scripts/api-packages.txt` 列出 API 运行时实际加载的 881 个包（跑一遍启动并用 strace 记录得到），只保留这些，再去掉源码映射、类型声明和文档，剩 471 MB。
 - **资源与上传目录**（`scripts/vendor.ts` 里的 `PATCHES`，前两处文字替换）：API 在 `main.js` 和 `@gauzy/config` 里按 `__dirname` 推算资源目录和公开目录，不在 `/srv/gauzy` 时会落到安装目录以外。改成由 `GAUZY_ASSET_PATH`、`GAUZY_PUBLIC_PATH` 决定：种子资源读安装目录，上传、导出写应用数据目录。
 - **后端**（`server.ts`、`src/server/`）：
-  - 首次启动在数据目录 `postgres/` 里 `initdb`，之后启动 PostgreSQL，只监听应用套接字目录里的 Unix 套接字（`listen_addresses` 为空，不开 TCP）；以 `postmaster.pid` 里的进程号和 `ready` 状态判断就绪，重启时旧实例还没退干净也不会误判。
+  - 首次启动在数据目录 `postgres/` 里 `initdb`，之后启动 PostgreSQL，只监听应用套接字目录里的 Unix 套接字（`listen_addresses` 为空，不开 TCP）；以 `postmaster.pid` 里的进程号和 `ready` 状态判断就绪，重启时旧实例还没退干净也不会误判。后端收到停止信号时先让 PostgreSQL 快速正常关闭再退出，系统重启后端时下次启动不用崩溃恢复。
   - 生成一次 JWT、会话等密钥和三个内置种子账号的随机密码，存在数据目录 `gauzy/secrets.json`（权限 600）。
   - 在同一进程里加载 API，让它监听 3001 端口；后端自己占 3000 端口，把页面的请求转给 API。运行时把后端进程里的每个监听端口都换成应用套接字目录里的 `<端口>.sock`，所以转发直接连 `3001.sock`。API 还在启动时请求先挂起，等它能应答再转过去，页面不会落到网页端的“正在维修”页。
   - `SIGNUP_EMAIL_VERIFICATION_REQUIRED=false`（Gauzy 自带的开关）：本机应用发不出邮件，注册后直接可用。
